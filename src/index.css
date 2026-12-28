@@ -2,8 +2,8 @@
 
 :root {
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-  color: #e7e9dc;
-  background: #304047;
+  color: #211b2b;
+  background: #f7f3ff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -11,18 +11,18 @@
   font-optical-sizing: auto;
   font-weight: 500;
   font-kerning: normal;
-  --pixel-mist: #839896;
-  --pixel-seaglass: #67817f;
-  --pixel-slate: #435761;
-  --pixel-deep-slate: #304047;
-  --pixel-moss: #5f7c5a;
-  --pixel-forest: #3e6650;
-  --pixel-pine: #2d4d40;
-  --pixel-ink: #171a2b;
-  --pixel-paper: #e7e9dc;
-  --pixel-orchid: #7653a6;
-  --pixel-lilac: #b7a0d4;
-  --pixel-cream: #f2efdf;
+  --pixel-mist: #cdbdf3;
+  --pixel-seaglass: #ded3f8;
+  --pixel-slate: #fffdf9;
+  --pixel-deep-slate: #f7f3ff;
+  --pixel-moss: #f3cf72;
+  --pixel-forest: #7048c8;
+  --pixel-pine: #4a2d83;
+  --pixel-ink: #211b2b;
+  --pixel-paper: #fffdf9;
+  --pixel-orchid: #7549c8;
+  --pixel-lilac: #d7c6fb;
+  --pixel-cream: #fffdf9;
 }
 
 * {
@@ -42,12 +42,11 @@ body {
   margin: 0;
   background-color: var(--pixel-deep-slate);
   background-image:
-    linear-gradient(90deg, rgb(131 152 150 / 5%) 1px, transparent 1px),
-    linear-gradient(rgb(131 152 150 / 5%) 1px, transparent 1px),
-    radial-gradient(ellipse at 88% 8%, rgb(118 83 166 / 25%), transparent 32rem),
-    radial-gradient(ellipse at 8% 94%, rgb(62 102 80 / 26%), transparent 36rem),
-    radial-gradient(ellipse at 50% -20%, rgb(131 152 150 / 24%), transparent 48rem);
-  background-size: 16px 16px, 16px 16px, auto, auto, auto;
+    radial-gradient(circle, rgb(117 73 200 / 13%) 1px, transparent 1.5px),
+    radial-gradient(ellipse at 90% 6%, rgb(215 198 251 / 72%), transparent 32rem),
+    radial-gradient(ellipse at 4% 92%, rgb(243 207 114 / 24%), transparent 34rem),
+    linear-gradient(145deg, #fffdf9 0%, #f7f3ff 58%, #f3edff 100%);
+  background-size: 22px 22px, auto, auto, auto;
   background-attachment: fixed;
 }
 

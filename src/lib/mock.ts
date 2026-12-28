@@ -18,26 +18,26 @@ const agents: Agent[] = ['NOVA', 'PIXEL', 'MISCHIEF', 'LUNA']
 const cards: Record<Agent, Omit<PlayerProfile, 'playerId' | 'displayName'>> = {
   NOVA: {
     agent: 'NOVA',
-    puzzle: 'Vowels in CLOUD?',
-    secretLine: 'The binary digit goes first.',
+    puzzle: 'How many vowels are in the word CLOUD?',
+    secretLine: 'The 2 goes in slot 2.',
     catchphrase: 'Follow me. I have a plan. Mostly.',
   },
   PIXEL: {
     agent: 'PIXEL',
-    puzzle: '0111 in binary?',
-    secretLine: 'The 404 digit is not first.',
+    puzzle: '0111 is 4 + 2 + 1. What number is that?',
+    secretLine: 'The 7 goes first.',
     catchphrase: 'It works on my machine.',
   },
   MISCHIEF: {
     agent: 'MISCHIEF',
-    puzzle: 'Words in Simple Storage Service starting with S?',
-    secretLine: 'The vowel digit goes last.',
+    puzzle: 'How many words in “Simple Storage Service” start with S?',
+    secretLine: 'The vowel digit (2) goes last.',
     catchphrase: 'Would I ever lie? (Yes.)',
   },
   LUNA: {
     agent: 'LUNA',
-    puzzle: 'Middle digit of error 4_4?',
-    secretLine: 'The 404 digit comes right after the S3 digit.',
+    puzzle: 'What is the middle digit in 404?',
+    secretLine: 'The 0 comes right after the 3.',
     catchphrase: 'Someone here is acting sus.',
   },
 }

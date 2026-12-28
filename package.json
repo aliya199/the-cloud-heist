@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "crop:agent-art": "node scripts/crop-agent-art.mjs",
+    "crop:agent-art:apply": "node scripts/crop-agent-art.mjs --apply",
     "load-test": "node scripts/load-test.mjs"
   },
   "dependencies": {
@@ -19,7 +21,8 @@
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

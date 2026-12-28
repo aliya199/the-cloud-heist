@@ -10,13 +10,16 @@
 3. Paste and run the entire `schema.sql` file in the Supabase SQL Editor.
 4. Paste and run the entire [`live_game_functions.sql`](./live_game_functions.sql)
    file in SQL Editor. This adds the live squad, vault, and host RPCs.
+5. The current schema already includes the simpler player clues.
 
 ## Existing database
 
 If `schema.sql` has already been run, **do not run it again**. Run only
 `live_game_functions.sql` in the Supabase SQL Editor. It only creates/replaces
 RPC functions and does not recreate or clear players, squads, attempts, or
-scores.
+scores. Then run [`easy_mode_clues.sql`](./easy_mode_clues.sql) to update the
+four player-facing questions and hints. That update keeps the existing vault
+code and player data unchanged.
 
 ## App configuration and checks
 

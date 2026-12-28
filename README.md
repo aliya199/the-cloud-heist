@@ -22,16 +22,28 @@ The local game flow is story and name entry, mystery box, agent reveal, squad
 creation/joining, vault attempts and freeze countdown, followed by host stage
 controls, QR code, timer, and leaderboard. The host can move player screens
 through stages; player clients check the stage about every three seconds.
+After a player joins, the host's Lobby and Story stages have dedicated waiting
+and briefing screens. Players are kept in squad hunt during the Vault stage
+until all four core agents are present.
+The host page includes an easy activity for each stage and a suggested
+35-minute schedule (3 + 3 + 4 + 3 + 8 + 10 + 3 + 1 minutes).
 For a complete solo walkthrough, open **Host**, sign in, and advance to **Agent
-reveal**, **Squad hunt**, and **Vault** as you progress; players are deliberately
-routed to the current host stage.
+reveal**, **Twin Clans**, **Squad hunt**, and **Vault** as you progress; players
+are deliberately routed to the current host stage.
 
-The interface uses the muted slate, sea-glass, and forest palette with
-pixel-art agent portraits, square panels, and high-contrast controls. Motion
-respects the device's reduced-motion preference.
-The visual theme adds restrained orchid purple, lilac, cream, and near-black
-accents around the existing forest and sea-glass palette, inspired by the
-attached woodland concept art. Agent faces remain the existing pixel portraits.
+The interface uses a bright purple, lilac, cream, and near-black sticker-book
+palette with soft rounded cards, bold outlines, clear high-contrast controls,
+and expressive portraits for Nova, Pixel, Mischief, and Luna. The reveal screen
+has an expandable personal clue; on the vault screen, the squad can tap each
+agent card as their clue is shared. That checklist is local to the current
+device and never reveals another player's private clue. Motion is limited to
+light, transform-based effects and respects reduced-motion settings.
+
+The agent expression sheets are kept unchanged in `art/sheets`. Run
+`npm run crop:agent-art` to create review crops and a contact sheet in
+`art/previews`; this preview command does not write into `public/agents`. After
+approving the crops, run `npm run crop:agent-art:apply` to generate the mapped
+WebP portraits used by the game.
 The host page's QR code uses the configured join address. For a deployed event,
 set `VITE_PUBLIC_JOIN_URL` to the public site URL. For local phone testing, use
 the Vite **Network** URL printed in the terminal (or open the host page at that
@@ -67,6 +79,10 @@ To enable the remaining live squad, vault, and host flows, run the complete
 Supabase SQL Editor. It is an additive RPC update and does not recreate or clear
 player, squad, or score tables. Do not rerun `schema.sql` against an already
 initialized project; it is the one-time base schema for a fresh database.
+The updated `schema.sql` contains the simplified clues for new projects. For an
+already initialized project, run [`easy_mode_clues.sql`](./supabase/easy_mode_clues.sql)
+after the live functions file; it only updates the four agent clue texts and
+does not change the vault code or player data.
 
 The new RPCs:
 

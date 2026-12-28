@@ -43,6 +43,7 @@ import {
   setHostStage,
   stageLabels,
   submitVaultCode,
+  type Agent,
   type GameStage,
   type HostSnapshot,
   type PlayerProfile,
@@ -53,7 +54,76 @@ import { playSoundEffect, setSoundEffectsEnabled } from './lib/sound-effects'
 import './App.css'
 
 const story =
-  'The Golden Cloud, the most precious thing in Cloud City, vanished ten minutes ago. It is locked in a vault with a 4-digit code. Four agents can crack it, but only together. One of them cannot stop lying.'
+  'The Golden Cloud vanished ten minutes ago. It is locked in a vault with a 4-digit code. Four agents can crack it, only together. One of them cannot stop lying.'
+
+const stageStories: Record<GameStage, { title: string; story: string; task: string }> = {
+  lobby: {
+    title: 'Cloud City sleeps...',
+    story: 'The city is quiet. The heist is about to begin.',
+    task: 'Join by name.',
+  },
+  story: {
+    title: 'The case begins',
+    story,
+    task: 'Listen close. The host will reveal your agent next.',
+  },
+  agents: {
+    title: 'Open your mystery box',
+    story: 'Your agent, player ID, catchphrase, and clue are inside.',
+    task: 'Reveal your character and remember your ID and catchphrase.',
+  },
+  clans: {
+    title: 'Twin Clans',
+    story: 'Find your own kind.',
+    task: 'Make a clan name, a war cry, and choose a pose.',
+  },
+  squad_hunt: {
+    title: 'THE HEIST BEGINS!',
+    story: 'A squad needs one of each agent to crack the vault.',
+    task: 'Find one Nova, Pixel, Mischief, and Luna; join by squad code.',
+  },
+  vault: {
+    title: 'The vault',
+    story: 'Mischief always lies.',
+    task: 'Say your own secret line aloud; do not show your screen. Your squad has 3 tries. A wrong try freezes the vault for 30 seconds.',
+  },
+  court: {
+    title: 'Crazy court',
+    story: 'The court wants answers.',
+    task: 'Perform your squad’s card for the room.',
+  },
+  awards: {
+    title: 'The Golden Cloud returns!',
+    story: 'The agents saved Cloud City. Celebrate your heist!',
+    task: 'Take a bow and enjoy the confetti.',
+  },
+}
+
+function StageTitleCard({ stage }: { stage: GameStage }) {
+  const reduceMotion = useReducedMotion()
+  const content = stageStories[stage]
+  return (
+    <motion.section
+      className="mb-5 rounded-2xl border-[3px] border-[#201b26] bg-white p-4 text-center shadow-[4px_4px_0_#201b26] sm:p-5"
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={reduceMotion ? undefined : { opacity: 1 }}
+      transition={{ duration: 0.35 }}
+    >
+      <p className="text-xs font-black uppercase tracking-[0.18em]">Live stage · {stageLabels[stage]}</p>
+      <h1 className="headline-sticker mt-2 text-3xl font-black sm:text-4xl">{content.title}</h1>
+      <p className="mx-auto mt-3 max-w-2xl text-base font-bold leading-relaxed">{content.story}</p>
+      <p className="mt-3 rounded-xl bg-[#e7dcff] p-3 text-sm font-black">
+        Your move: {content.task}
+      </p>
+    </motion.section>
+  )
+}
+
+type AgentPortraitState = 'idle' | 'question' | 'error' | 'shocked' | 'completed'
+
+function agentPortrait(agent: Agent, state: AgentPortraitState) {
+  return `/agents/${agent.toLowerCase()}-${state}.webp`
+}
 
 function playerToken() {
   let token = localStorage.getItem(playerTokenKey)
@@ -101,7 +171,7 @@ function AppFrame({ children }: { children: ReactNode }) {
             onClick={toggleSound}
             aria-label={soundEnabled ? 'Turn sound effects off' : 'Turn sound effects on'}
             aria-pressed={soundEnabled}
-            className="inline-flex size-10 items-center justify-center border-2 border-[#201b26] bg-[#435761] text-[#e7e9dc] shadow-[2px_2px_0_#171a2b]"
+            className="button-sticker size-10 min-h-10 shrink-0 border-[3px] border-[#201b2b] bg-[#d7c6fb] text-[#211b2b] shadow-[0_3px_0_#211b2b]"
           >
             {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
@@ -111,13 +181,6 @@ function AppFrame({ children }: { children: ReactNode }) {
               Demo mode
             </span>
           )}
-          <Link
-            to="/host"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-[#201b26] bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0_#201b26] transition-transform hover:-translate-y-0.5 sm:px-4"
-          >
-            <Crown size={16} strokeWidth={2.5} />
-            <span>Host</span>
-          </Link>
         </div>
         </div>
       </header>
@@ -163,6 +226,7 @@ function Button({
   type?: 'button' | 'submit'
   tone?: 'yellow' | 'pink' | 'mint' | 'white'
 }) {
+  const reduceMotion = useReducedMotion()
   const tones = {
     yellow: 'bg-[#ffcf4a]',
     pink: 'bg-[#ffb8d2]',
@@ -170,14 +234,16 @@ function Button({
     white: 'bg-white',
   }
   return (
-    <button
+    <motion.button
       type={type}
       disabled={disabled}
       onClick={onClick}
+      whileHover={reduceMotion ? undefined : { scale: 1.015 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.97, y: 2 }}
       className={`button-sticker min-h-12 border-[3px] border-[#201b26] px-5 py-3 font-black shadow-[4px_4px_0_#201b26] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#201b26] disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]}`}
     >
       {children}
-    </button>
+    </motion.button>
   )
 }
 
@@ -207,7 +273,7 @@ function HomePage() {
     try {
       await joinGame(name, playerToken())
       playSoundEffect('join')
-      navigate('/agent')
+      navigate('/lobby')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not join the game.')
     } finally {
@@ -218,31 +284,10 @@ function HomePage() {
   return (
     <div className="mx-auto grid min-h-[78svh] max-w-5xl items-center gap-7 py-5 lg:grid-cols-[1.05fr_0.95fr]">
       <div className="text-center lg:text-left">
-        <span className="art-accent inline-flex rotate-[-2deg] rounded-full border-2 border-[#201b26] bg-[#ffb8d2] px-4 py-2 text-sm font-black uppercase tracking-wider shadow-[3px_3px_0_#201b26]">
-          A live Cloud City mystery
-        </span>
-        <h1 className="headline-sticker mt-6 text-5xl font-black leading-[0.93] tracking-[-0.06em] sm:text-7xl">
-          The Golden
-          <br />
-          Cloud is gone!
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg font-bold leading-relaxed lg:mx-0">
-          {story}
+        <StageTitleCard stage="lobby" />
+        <p className="mx-auto mt-3 max-w-xl text-sm font-black text-[#c4cfca] lg:mx-0">
+          A live, host-guided Cloud City mystery.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
-          {['STORY', 'AGENTS', 'TWIN CLANS', 'SQUAD HUNT', 'VAULT', 'COURT', 'AWARDS'].map(
-            (label, index) => (
-              <span
-                key={label}
-                className={`step-chip rounded-lg border-2 border-[#201b26] px-2.5 py-1 text-[10px] font-black shadow-[2px_2px_0_#201b26] ${
-                  index % 2 ? 'bg-[#bdeecb]' : 'bg-[#ffcf4a]'
-                }`}
-              >
-                {label}
-              </span>
-            ),
-          )}
-        </div>
       </div>
 
       <Panel className="mx-auto w-full max-w-md rotate-[0.5deg]">
@@ -257,7 +302,7 @@ function HomePage() {
           }
           transition={{ duration: 0.55, ease: 'easeOut' }}
         >
-          📦
+          <span className="hero-box-float">📦</span>
         </motion.div>
         <h2 className="text-center text-2xl font-black">        <span className="inline-flex items-center justify-center gap-2">
           <Sparkles size={20} strokeWidth={2.7} /> Open the mystery box
@@ -333,25 +378,29 @@ function AgentPage() {
   }
   return (
     <div className="mx-auto max-w-3xl py-8">
-      <p className="text-center text-sm font-black uppercase tracking-[0.2em]">Mystery box opened</p>
+      <StageTitleCard stage="agents" />
       <motion.section
         className="mt-4 grid items-center gap-6 rounded-[1.7rem] border-[3px] border-[#201b26] bg-white p-5 shadow-[6px_6px_0_#201b26] sm:grid-cols-[0.85fr_1.15fr] sm:p-7"
         initial={reduceMotion ? false : { opacity: 0, rotateY: -70, y: 12 }}
         animate={reduceMotion ? undefined : { opacity: 1, rotateY: 0, y: 0 }}
         transition={{ duration: 0.55, ease: 'easeOut' }}
       >
-        <div className="relative mx-auto w-full max-w-64 overflow-hidden rounded-[1.5rem] border-[3px] border-[#201b26] bg-[#fff6d8]">
-          <motion.img
-            src={`/agents/${profile.agent.toLowerCase()}.svg`}
-            alt={`${profile.agent} agent`}
-            className="aspect-square w-full p-3"
+        <div className="agent-portrait-frame relative mx-auto w-full max-w-[20rem] overflow-hidden rounded-[1.5rem] border-[3px] border-[#201b26] bg-[#fff6d8]">
+          <motion.div
+            className="aspect-square w-full p-4"
             initial={reduceMotion ? false : agentStartPose(profile.agent)}
             animate={reduceMotion ? undefined : agentEndPose(profile.agent)}
             transition={{
               duration: profile.agent === 'LUNA' ? 1.8 : 0.6,
               ease: 'easeOut',
             }}
-          />
+          >
+            <img
+              src={agentPortrait(profile.agent, 'idle')}
+              alt={`${profile.agent} agent`}
+              className="size-full object-contain"
+            />
+          </motion.div>
           {profile.agent === 'LUNA' && !reduceMotion && (
             <motion.div
               aria-hidden="true"
@@ -374,13 +423,49 @@ function AgentPage() {
             {profile.playerId}
           </p>
           <p className="mt-4 text-sm font-bold text-[#625a67]">
-            Keep your clue close. Find your squad and solve the vault together.
+            Your clue is yours to share. Keep this page open; the host will move everyone together.
           </p>
-          <Link className="mt-5 inline-block" to="/squad">
-            <Button>Find my squad <ArrowRight size={17} /></Button>
-          </Link>
+          <div className="agent-clue-card mt-5">
+            <p className="text-xs font-black uppercase tracking-widest">Your clue question</p>
+            <p className="mt-1 text-lg font-black">{profile.puzzle}</p>
+            <details className="mt-3">
+              <summary className="agent-clue-reveal">Tap to reveal your secret line</summary>
+              <p className="mt-2 rounded-xl border-2 border-[#8b6ac8] bg-[#e7dcff] p-3 font-bold">
+                {profile.secretLine}
+              </p>
+            </details>
+          </div>
+          <p className="mt-5 rounded-xl bg-[#e7dcff] p-3 text-sm font-black">
+            Next: the host will send everyone to Twin Clans.
+          </p>
         </div>
       </motion.section>
+    </div>
+  )
+}
+
+function LobbyPage() {
+  return (
+    <div className="mx-auto max-w-2xl py-10">
+      <StageTitleCard stage="lobby" />
+      <Panel className="text-center">
+        <p className="text-2xl font-black">You’re in. Stay close.</p>
+        <p className="mt-4 text-base font-bold">
+          The host controls the game. Keep this page open; your phone follows each stage automatically.
+        </p>
+        <div className="art-accent-soft mx-auto mt-6 inline-flex items-center gap-2 border-2 px-4 py-2 font-black">
+          <UsersRound size={18} />
+          Waiting for the host
+        </div>
+      </Panel>
+    </div>
+  )
+}
+
+function StoryStagePage() {
+  return (
+    <div className="mx-auto max-w-3xl py-10">
+      <StageTitleCard stage="story" />
     </div>
   )
 }
@@ -443,7 +528,7 @@ function SquadCard({ squad }: { squad: Squad }) {
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#201b26] bg-[#bdeecb] px-3 py-1 text-sm font-black">
           <UsersRound size={15} />
-          {4 - squad.neededAgents.length}/4 core agents · {squad.memberCount} members
+          {4 - squad.neededAgents.length}/4 agent types · {squad.memberCount} teammates
         </span>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -453,7 +538,7 @@ function SquadCard({ squad }: { squad: Squad }) {
             className={`agent-tile rounded-2xl border-2 border-[#201b26] p-3 text-center ${agentColors[index % agentColors.length]}`}
           >
             <img
-              src={`/agents/${member.agent.toLowerCase()}.svg`}
+              src={agentPortrait(member.agent, 'idle')}
               alt=""
               className="mx-auto size-16"
             />
@@ -468,21 +553,129 @@ function SquadCard({ squad }: { squad: Squad }) {
         ))}
       </div>
       <p className="mt-4 text-sm font-bold text-[#625a67]">
-        Twin Clans rule: the first four members must be different agents. Extra players can join after all four agents arrive.
+        Your team needs one Nova, one Pixel, one Mischief, and one Luna. Once all four are here, anyone can join.
       </p>
       {squad.neededAgents.length > 0 && (
         <p className="mt-2 font-black">Still needed: {squad.neededAgents.join(', ')}</p>
       )}
-      {squad.neededAgents.length ? (
-        <div className="mt-5">
-          <Button tone="mint" disabled>Waiting for the other agents</Button>
-        </div>
-      ) : (
-        <Link to="/vault" className="mt-5 inline-block">
-          <Button tone="mint">Go to the vault <ArrowRight size={17} /></Button>
-        </Link>
-      )}
+      <p className="mt-5 rounded-xl bg-[#e7dcff] p-3 text-sm font-black">
+        {squad.neededAgents.length
+          ? 'Keep sharing this code until all four agent types are here.'
+          : 'All agent types are together. Your phone will enter the vault when the host opens it.'}
+      </p>
     </Panel>
+  )
+}
+
+const clanPoses = [
+  { id: 'hero', label: 'Hero stance', mark: '✊' },
+  { id: 'sneak', label: 'Sneak pose', mark: '◉' },
+  { id: 'victory', label: 'Victory pose', mark: '✦' },
+] as const
+type ClanPose = (typeof clanPoses)[number]['id']
+
+function clanStorageKey(token: string, field: string) {
+  return `cloud-heist-clan-${field}-${token}`
+}
+
+function ClanPage() {
+  const { profile, error: profileError } = useProfile()
+  const token = readPlayerToken()
+  const [clanName, setClanName] = useState(
+    () => token ? localStorage.getItem(clanStorageKey(token, 'name')) ?? '' : '',
+  )
+  const [warCry, setWarCry] = useState(
+    () => token ? localStorage.getItem(clanStorageKey(token, 'war-cry')) ?? '' : '',
+  )
+  const [pose, setPose] = useState<ClanPose>(() => {
+    const saved = token ? localStorage.getItem(clanStorageKey(token, 'pose')) : null
+    return clanPoses.find((option) => option.id === saved)?.id ?? 'hero'
+  })
+  const [error, setError] = useState('')
+
+  function saveClanField(field: string, value: string) {
+    if (!token) return
+    try {
+      localStorage.setItem(clanStorageKey(token, field), value)
+      setError('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save your clan details.')
+    }
+  }
+
+  if (!profile) {
+    return <Panel className="mx-auto mt-10 max-w-xl text-center">{profileError || 'Loading agent…'}</Panel>
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl py-8">
+      <StageTitleCard stage="clans" />
+      <Panel>
+        <div className="flex items-center gap-3">
+          <img
+            src={agentPortrait(profile.agent, 'idle')}
+            alt={`${profile.agent} agent`}
+            className="size-16 shrink-0"
+          />
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest">Your kind</p>
+            <p className="text-xl font-black">{profile.agent} clan</p>
+          </div>
+        </div>
+        <label htmlFor="clan-name" className="mt-5 block text-sm font-black">Clan name</label>
+        <input
+          id="clan-name"
+          maxLength={24}
+          value={clanName}
+          onChange={(event) => {
+            setClanName(event.target.value)
+            saveClanField('name', event.target.value)
+          }}
+          placeholder="Name your clan"
+          className="mt-1 min-h-12 w-full rounded-xl border-[3px] border-[#201b26] bg-[#fffaf0] px-4 font-bold outline-none focus:ring-4 focus:ring-[#ffcf4a]/60"
+        />
+        <label htmlFor="clan-war-cry" className="mt-4 block text-sm font-black">War cry</label>
+        <input
+          id="clan-war-cry"
+          maxLength={48}
+          value={warCry}
+          onChange={(event) => {
+            setWarCry(event.target.value)
+            saveClanField('war-cry', event.target.value)
+          }}
+          placeholder="What does your clan shout?"
+          className="mt-1 min-h-12 w-full rounded-xl border-[3px] border-[#201b26] bg-[#fffaf0] px-4 font-bold outline-none focus:ring-4 focus:ring-[#ffcf4a]/60"
+        />
+        <p className="mt-4 text-sm font-black">Choose your clan pose</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {clanPoses.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={pose === option.id}
+              onClick={() => {
+                setPose(option.id)
+                saveClanField('pose', option.id)
+              }}
+              className={`min-h-20 rounded-xl border-[3px] border-[#201b26] p-2 text-center font-black shadow-[3px_3px_0_#201b26] ${pose === option.id ? 'bg-[#d7c6fb]' : 'bg-white'}`}
+            >
+              <span className="block text-2xl" aria-hidden="true">{option.mark}</span>
+              <span className="text-xs">{option.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-5 rounded-xl border-2 border-[#201b26] bg-[#e7dcff] p-4 text-center">
+          <p className="text-xs font-black uppercase tracking-widest">Your clan card</p>
+          <p className="mt-1 text-xl font-black">{clanName || `${profile.agent} clan`}</p>
+          <p className="mt-1 text-sm font-bold">{warCry || 'Add your war cry!'}</p>
+          <p className="mt-2 text-3xl" aria-label={clanPoses.find((item) => item.id === pose)?.label}>
+            {clanPoses.find((item) => item.id === pose)?.mark}
+          </p>
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+        <p className="mt-4 text-xs font-bold text-[#625a67]">Your clan card is saved on this device with your player session.</p>
+      </Panel>
+    </div>
   )
 }
 
@@ -505,6 +698,7 @@ function SquadPage() {
         const current = await getMySquad(token)
         if (active && current) {
           setSquad(current)
+          setError('')
           failures = 0
         } else {
           failures = 0
@@ -549,14 +743,11 @@ function SquadPage() {
   }
   return (
     <div className="mx-auto max-w-3xl py-8">
-      <p className="inline-flex w-full items-center justify-center gap-2 text-center text-sm font-black uppercase tracking-[0.2em]">
-        <UsersRound size={17} /> Twin Clans · Squad hunt
-      </p>
-      <h1 className="mt-2 text-center text-4xl font-black sm:text-5xl">Four agents. One plan.</h1>
+      <StageTitleCard stage="squad_hunt" />
       <Panel className="mt-5">
         <p className="text-lg font-black">You’re {profile.agent}.</p>
         <p className="mt-1 text-sm font-bold text-[#625a67]">
-          Build a team with Nova, Pixel, Mischief, and Luna. In demo mode, fake teammates make solo testing possible.
+          Create a squad and share its code, or enter a teammate’s code. Your team needs one of each agent.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Button
@@ -595,8 +786,10 @@ function SquadPage() {
 
 function VaultPage() {
   const reduceMotion = useReducedMotion()
+  const { profile, error: profileError } = useProfile()
   const [vault, setVault] = useState<VaultState | null>(null)
   const [code, setCode] = useState('')
+  const [sharedAgents, setSharedAgents] = useState<Agent[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [clock, setClock] = useState<number | null>(null)
@@ -649,8 +842,8 @@ function VaultPage() {
       particleCount: 90,
       spread: 75,
       origin: { y: 0.65 },
-    colors: ['#839896', '#67817f', '#5f7c5a', '#3e6650', '#e7e9dc'],
-    disableForReducedMotion: true,
+      colors: ['#7549c8', '#d7c6fb', '#f3cf72', '#fffdf9', '#211b2b'],
+      disableForReducedMotion: true,
     })
     playSoundEffect('solve')
   }, [vault?.code, vault?.solved])
@@ -694,20 +887,59 @@ function VaultPage() {
         ),
       )
     : 0
+  const portraitState: AgentPortraitState = vault.solved
+    ? 'completed'
+    : vault.outcome === 'wrong'
+      ? 'error'
+      : secondsLeft > 0 || vault.outcome === 'frozen'
+        ? 'shocked'
+        : vault.triesLeft === 0
+          ? 'error'
+          : 'question'
 
   return (
     <div className="mx-auto max-w-3xl py-8">
+      <StageTitleCard stage="vault" />
       <p className="text-center text-sm font-black uppercase tracking-[0.2em]">Squad {vault.code}</p>
-      <h1 className="mt-2 text-center text-4xl font-black sm:text-5xl">Crack the vault!</h1>
+      <h1 className="mt-2 text-center text-4xl font-black sm:text-5xl">Solve the 4-digit code</h1>
+      <p className="mx-auto mt-3 max-w-2xl text-center text-sm font-bold">
+        Each agent’s question gives one digit. Share your digit and secret line.
+        Put all four digits in order; one secret line is a lie. You have 3 tries.
+      </p>
+      {profile && (
+        <div className={`vault-agent-state mood-${portraitState}`}>
+          <img
+            src={agentPortrait(profile.agent, portraitState)}
+            alt={`${profile.agent} looking ${portraitState}`}
+            className="size-28 shrink-0 object-contain sm:size-36"
+          />
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest">
+              {profile.agent} · {portraitState}
+            </p>
+            <p className="mt-1 text-sm font-bold">
+              {portraitState === 'question' && 'Share clues and work it out together.'}
+              {portraitState === 'error' && 'That guess missed. Compare the clues again.'}
+              {portraitState === 'shocked' && `Vault frozen · try again in ${secondsLeft}s.`}
+              {portraitState === 'completed' && 'The squad cracked the vault!'}
+            </p>
+          </div>
+        </div>
+      )}
+      <ErrorNote>{profileError}</ErrorNote>
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <Panel>
-          <p className="text-sm font-black uppercase tracking-widest">Your puzzle</p>
+          <p className="text-sm font-black uppercase tracking-widest">Your question</p>
           <p className="mt-2 text-2xl font-black">{vault.puzzle}</p>
-          <p className="mt-5 text-sm font-black uppercase tracking-widest">Your secret line</p>
-          <p className="mt-2 rounded-xl border-2 border-[#201b26] bg-[#b9d5ff] p-3 font-bold">
-            {vault.secretLine}
-          </p>
-          <p className="mt-5 text-sm font-black uppercase tracking-widest">Squad clues</p>
+          <details className="mt-5">
+            <summary className="cursor-pointer rounded-xl border-2 border-[#201b26] bg-[#b9d5ff] p-3 text-sm font-black">
+              Reveal your secret line · say it, don’t show it
+            </summary>
+            <p className="mt-2 rounded-xl border-2 border-[#201b26] bg-[#b9d5ff] p-3 font-bold">
+              {vault.secretLine}
+            </p>
+          </details>
+          <p className="mt-5 text-sm font-black uppercase tracking-widest">Your teammates</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {vault.teammates.map((member) => (
               <div
@@ -716,8 +948,8 @@ function VaultPage() {
                 title={`${member.displayName} · ${member.agent}`}
               >
                 <img
-                  src={`/agents/${member.agent.toLowerCase()}.svg`}
-                  alt={`${member.agent} agent`}
+                  src={agentPortrait(member.agent, portraitState)}
+                  alt={`${member.agent} looking ${portraitState}`}
                   className="size-16"
                 />
                 <span className="mt-1 text-xs font-black">{member.agent}</span>
@@ -725,18 +957,64 @@ function VaultPage() {
               </div>
             ))}
           </div>
+          <div className="clue-board mt-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-black uppercase tracking-widest">Clue huddle</p>
+              <span className="clue-progress">{sharedAgents.length}/4 shared</span>
+            </div>
+            <p className="mt-1 text-xs font-semibold">
+              Ask each agent to read their own secret line. Tap their card when the team has heard it.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(['NOVA', 'PIXEL', 'MISCHIEF', 'LUNA'] as Agent[]).map((agent) => {
+                const shared = sharedAgents.includes(agent)
+                return (
+                  <button
+                    key={agent}
+                    type="button"
+                    aria-pressed={shared}
+                    onClick={() =>
+                      setSharedAgents((current) =>
+                        shared
+                          ? current.filter((item) => item !== agent)
+                          : [...current, agent],
+                      )
+                    }
+                    className={`clue-share-card ${shared ? 'is-shared' : ''}`}
+                  >
+                    <img
+                      src={agentPortrait(agent, portraitState)}
+                      alt=""
+                      className="size-12 shrink-0"
+                    />
+                    <span className="min-w-0 text-left">
+                      <span className="block text-xs font-black">{agent}</span>
+                      <span className="block text-[10px] font-bold">
+                        {shared ? 'Secret shared ✓' : 'Tap when shared'}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {sharedAgents.length === 4 && (
+              <p className="mt-3 text-center text-sm font-black">
+                All four clues are on the table. Which line sounds like the lie?
+              </p>
+            )}
+          </div>
         </Panel>
         <Panel className="flex flex-col justify-center">
           <div className="text-center">
             <p className="inline-flex items-center justify-center gap-2 text-sm font-black uppercase tracking-widest">
-              <LockKeyhole size={16} /> Tries left
+              <LockKeyhole size={16} /> Tries remaining
             </p>
             <p className="my-1 text-6xl font-black">{vault.triesLeft}</p>
-            <p className="font-bold">Wrong answer freezes the squad for 30 seconds.</p>
+            <p className="font-bold">You get 3 tries. A wrong guess pauses your team for 30 seconds.</p>
           </div>
           {vault.neededAgents.length > 0 && !vault.solved && (
             <div className="mt-5 rounded-2xl border-[3px] border-[#201b26] bg-[#ffcf4a] p-4 text-center">
-              <p className="font-black">Gather all four agents before trying the code.</p>
+              <p className="font-black">Find all four agent types before entering a code.</p>
               <p className="mt-1 text-sm font-bold">Still needed: {vault.neededAgents.join(', ')}</p>
               <Link to="/squad" className="mt-3 inline-block font-black underline">
                 Back to squad hunt
@@ -803,6 +1081,20 @@ function VaultPage() {
 }
 
 const demoStages: GameStage[] = gameStages
+const stageGuide: Record<GameStage, { minutes: number }> = {
+  lobby: { minutes: 3 },
+  story: { minutes: 3 },
+  agents: { minutes: 4 },
+  clans: { minutes: 3 },
+  squad_hunt: { minutes: 8 },
+  vault: { minutes: 10 },
+  court: { minutes: 3 },
+  awards: { minutes: 1 },
+}
+const eventMinutes = Object.values(stageGuide).reduce(
+  (total, stage) => total + stage.minutes,
+  0,
+)
 
 function HostPage() {
   const navigate = useNavigate()
@@ -810,6 +1102,7 @@ function HostPage() {
   const [authenticatedPin, setAuthenticatedPin] = useState('')
   const [snapshot, setSnapshot] = useState<HostSnapshot | null>(null)
   const [error, setError] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
   const [joinUrl, setJoinUrl] = useState(
     () =>
       localStorage.getItem('cloud-heist-join-url') ||
@@ -819,6 +1112,8 @@ function HostPage() {
   const [joinLinkStatus, setJoinLinkStatus] = useState('')
   const [elapsed, setElapsed] = useState(0)
   const [busy, setBusy] = useState(false)
+  const hostRevision = useRef(0)
+  const stageChangedAt = snapshot?.stageChangedAt
   let parsedJoinUrl: URL | null = null
   try {
     parsedJoinUrl = new URL(joinUrl)
@@ -850,28 +1145,68 @@ function HostPage() {
   }
 
   useEffect(() => {
-    if (!snapshot) return
-    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - Date.parse(snapshot.stageChangedAt)) / 1000)))
+    if (!stageChangedAt) return
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - Date.parse(stageChangedAt)) / 1000)))
     tick()
     const interval = window.setInterval(tick, 1000)
     return () => window.clearInterval(interval)
-  }, [snapshot])
+  }, [stageChangedAt])
+
+  useEffect(() => {
+    if (!authenticatedPin) return
+    let active = true
+    let timeout = 0
+    let failures = 0
+
+    const refresh = async () => {
+      const revision = hostRevision.current
+      try {
+        const current = await getHostSnapshot(authenticatedPin)
+        if (active && revision === hostRevision.current) {
+          setSnapshot(current)
+          setError('')
+          failures = 0
+        }
+      } catch {
+        failures = Math.min(failures + 1, 5)
+        if (active) setError('Host connection interrupted. Retrying automatically…')
+      } finally {
+        if (active) {
+          const baseDelay = 2500 + Math.floor(Math.random() * 1001)
+          timeout = window.setTimeout(
+            refresh,
+            Math.min(baseDelay * 2 ** failures, 30_000),
+          )
+        }
+      }
+    }
+
+    timeout = window.setTimeout(refresh, 2500 + Math.floor(Math.random() * 1001))
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+    }
+  }, [authenticatedPin])
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    setLoggingIn(true)
     try {
       const current = await getHostSnapshot(pin)
       setAuthenticatedPin(pin)
       setSnapshot(current)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Host sign-in failed.')
+    } finally {
+      setLoggingIn(false)
     }
   }
 
   async function changeStage(stage: GameStage) {
     setBusy(true)
     setError('')
+    hostRevision.current += 1
     try {
       setSnapshot(await setHostStage(authenticatedPin, stage))
       playSoundEffect('stage')
@@ -886,6 +1221,7 @@ function HostPage() {
     if (!window.confirm(`Reset remaining tries for squad ${code}?`)) return
     setBusy(true)
     setError('')
+    hostRevision.current += 1
     try {
       setSnapshot(await resetSquadVault(authenticatedPin, code))
     } catch (reason) {
@@ -897,6 +1233,7 @@ function HostPage() {
 
   async function refreshHost() {
     setError('')
+    hostRevision.current += 1
     try {
       setSnapshot(await getHostSnapshot(authenticatedPin))
     } catch (reason) {
@@ -934,7 +1271,9 @@ function HostPage() {
               onChange={(event) => setPin(event.target.value)}
               className="min-h-12 w-full rounded-xl border-[3px] border-[#201b26] bg-[#fffaf0] px-4 font-mono text-xl font-black tracking-widest outline-none focus:ring-4 focus:ring-[#ffcf4a]/60"
             />
-            <Button type="submit">Unlock host controls</Button>
+            <Button type="submit" disabled={loggingIn}>
+              {loggingIn ? 'Checking PIN…' : 'Unlock host controls'}
+            </Button>
           </form>
           {demoMode && (
             <p className="mt-4 rounded-xl border-2 border-[#201b26] bg-[#fff6d8] p-3 text-sm font-bold">
@@ -962,6 +1301,7 @@ function HostPage() {
               <Timer size={15} /> Stage timer
             </p>
           <p className="font-mono text-3xl font-black tabular-nums">{String(Math.floor(elapsed / 60)).padStart(2, '0')}:{String(elapsed % 60).padStart(2, '0')}</p>
+          <p className="text-xs font-black">Target: {stageGuide[snapshot.stage].minutes} min</p>
         </div>
       </div>
       <div className="projector-scale mt-5 grid gap-5 lg:grid-cols-[1.4fr_0.6fr]">
@@ -970,7 +1310,7 @@ function HostPage() {
             <p className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-widest">
               <Crown size={17} /> Choose live stage
             </p>
-            <button type="button" onClick={refreshHost} className="inline-flex items-center gap-1.5 text-sm font-black underline">
+            <button type="button" disabled={busy} onClick={refreshHost} className="inline-flex items-center gap-1.5 text-sm font-black underline disabled:opacity-50">
               <RefreshCw size={14} />
               Refresh event data
             </button>
@@ -989,9 +1329,23 @@ function HostPage() {
                 }`}
               >
                 {stageLabels[stage]}
+                <span className="mt-1 block text-[10px] font-bold">
+                  {stageGuide[stage].minutes} min
+                </span>
                 {snapshot.stage === stage && <span className="mt-1 block text-[10px] uppercase">● Live</span>}
               </button>
             ))}
+          </div>
+          <div className="mt-4 border-2 border-[#839896] bg-[#304047] p-3">
+            <p className="text-xs font-black uppercase tracking-widest">
+              {stageStories[snapshot.stage].title} · suggested {eventMinutes}-minute game
+            </p>
+            <p className="mt-1 text-sm font-bold">
+              {stageStories[snapshot.stage].story}
+            </p>
+            <p className="mt-2 text-sm font-black">
+              Player task: {stageStories[snapshot.stage].task}
+            </p>
           </div>
           <ErrorNote>{error}</ErrorNote>
           <div className="mt-6 grid grid-cols-3 gap-3">
@@ -1101,20 +1455,79 @@ function Stat({ label, value }: { label: string; value: number }) {
   )
 }
 
+const courtCards = [
+  { title: 'The Grand Theory', task: 'Give your squad’s best explanation of how the Golden Cloud vanished.' },
+  { title: 'Suspect Spotlight', task: 'Point out the clue that made your squad suspicious, then defend your pick.' },
+  { title: 'The Heist Replay', task: 'Act out your squad’s plan in three dramatic moves.' },
+  { title: 'Truth or Mischief', task: 'Share the clue your squad trusted least and explain why.' },
+]
+
 function StagePage({ stage }: { stage: 'court' | 'awards' }) {
+  const reduceMotion = useReducedMotion()
+  const token = readPlayerToken()
+  const [squad, setSquad] = useState<Squad | null>(null)
+  const [error, setError] = useState('')
+  const celebrated = useRef(false)
+
+  useEffect(() => {
+    if (stage !== 'court' || !token) return
+    let active = true
+    getMySquad(token)
+      .then((value) => {
+        if (active) setSquad(value)
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : 'Could not load your squad card.')
+      })
+    return () => {
+      active = false
+    }
+  }, [stage, token])
+
+  useEffect(() => {
+    if (stage !== 'awards' || celebrated.current || reduceMotion) return
+    celebrated.current = true
+    confetti({
+      particleCount: 110,
+      spread: 90,
+      origin: { y: 0.65 },
+      colors: ['#7549c8', '#d7c6fb', '#f3cf72', '#fffdf9', '#211b2b'],
+      disableForReducedMotion: true,
+    })
+  }, [reduceMotion, stage])
+
+  const squadCardIndex = squad
+    ? [...squad.code].reduce((total, char) => total + char.charCodeAt(0), 0) % courtCards.length
+    : -1
+  const squadCard = squadCardIndex >= 0 ? courtCards[squadCardIndex] : null
+
   return (
     <div className="mx-auto max-w-3xl py-10">
+      <StageTitleCard stage={stage} />
       <Panel className="text-center">
-        <p className="text-sm font-black uppercase tracking-[0.2em]">Host stage</p>
-        <h1 className="mt-2 text-5xl font-black">{stageLabels[stage]}!</h1>
-        <p className="mt-4 text-lg font-bold">
-          {stage === 'court'
-            ? 'The vault solvers take the stand. Host, reveal your verdict!'
-            : 'Celebrate the agents who saved the Golden Cloud!'}
-        </p>
-        <Link to="/vault" className="mt-6 inline-block">
-          <Button>Back to your squad</Button>
-        </Link>
+        {stage === 'court' ? (
+          <>
+            <p className="text-sm font-black uppercase tracking-[0.2em]">Your squad’s performance card</p>
+            {squadCard ? (
+              <>
+                <h2 className="mt-3 text-3xl font-black">{squadCard.title}</h2>
+                <p className="mt-3 text-lg font-bold">{squadCard.task}</p>
+                <p className="mt-4 rounded-xl bg-[#e7dcff] p-3 text-sm font-black">
+                  Squad {squad?.code} · gather your team and perform it for the room.
+                </p>
+              </>
+            ) : (
+              <p className="mt-3 text-base font-bold">{error || 'Loading your squad card…'}</p>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="my-4 text-7xl" aria-hidden="true">☁️</div>
+            <p className="text-xl font-black">The Golden Cloud is back in Cloud City!</p>
+            <p className="mt-3 text-sm font-bold">Your phone follows the host. Enjoy the finale!</p>
+          </>
+        )}
+        <ErrorNote>{error}</ErrorNote>
       </Panel>
     </div>
   )
@@ -1123,9 +1536,11 @@ function StagePage({ stage }: { stage: 'court' | 'awards' }) {
 function StageFollower() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [disconnected, setDisconnected] = useState(false)
+  const token = readPlayerToken()
+  const lastStageChange = useRef<string | null>(null)
 
   useEffect(() => {
-    const token = localStorage.getItem(playerTokenKey)
     if (!token || location.pathname === '/host') return
 
     let stopped = false
@@ -1133,21 +1548,39 @@ function StageFollower() {
     let failureCount = 0
     const poll = async () => {
       try {
-        const { stage } = await getEventStage()
+        const { stage, stageChangedAt } = await getEventStage()
+        if (
+          lastStageChange.current !== null &&
+          lastStageChange.current !== stageChangedAt
+        ) {
+          playSoundEffect('stage')
+        }
+        lastStageChange.current = stageChangedAt
         failureCount = 0
         if (stopped) return
+        setDisconnected(false)
         const routes: Partial<Record<GameStage, string>> = {
+          lobby: '/lobby',
+          story: '/story',
           agents: '/agent',
-          clans: '/squad',
+          clans: '/clans',
           squad_hunt: '/squad',
           vault: '/vault',
           court: '/court',
           awards: '/awards',
         }
-        const nextPath = routes[stage]
-        if (nextPath && location.pathname !== nextPath) navigate(nextPath)
+        let nextPath = routes[stage]
+        if (stage === 'vault') {
+          const squad = await getMySquad(token)
+          nextPath =
+            squad && squad.neededAgents.length === 0 ? '/vault' : '/squad'
+        }
+        if (!stopped && nextPath && location.pathname !== nextPath) {
+          navigate(nextPath)
+        }
       } catch {
         failureCount = Math.min(failureCount + 1, 5)
+        if (!stopped) setDisconnected(true)
       } finally {
         if (!stopped) {
           const jitter = 2500 + Math.floor(Math.random() * 1001)
@@ -1161,9 +1594,13 @@ function StageFollower() {
       stopped = true
       window.clearTimeout(timeout)
     }
-  }, [location.pathname, navigate])
+  }, [location.pathname, navigate, token])
 
-  return null
+  return disconnected && token && location.pathname !== '/host' ? (
+    <div className="connection-notice" role="status" aria-live="polite">
+      Connection interrupted. Reconnecting…
+    </div>
+  ) : null
 }
 
 function AppRoutes() {
@@ -1173,7 +1610,10 @@ function AppRoutes() {
       <AppFrame>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/lobby" element={<LobbyPage />} />
+          <Route path="/story" element={<StoryStagePage />} />
           <Route path="/agent" element={<AgentPage />} />
+          <Route path="/clans" element={<ClanPage />} />
           <Route path="/squad" element={<SquadPage />} />
           <Route path="/vault" element={<VaultPage />} />
           <Route path="/host" element={<HostPage />} />

@@ -398,14 +398,15 @@ $setup$;
 
 insert into private.agent_cards (agent, puzzle, secret_line, catchphrase)
 values
-  ('NOVA', 'Vowels in CLOUD?', 'The binary digit goes first.',
+  ('NOVA', 'How many vowels are in the word CLOUD?', 'The 2 goes in slot 2.',
    'Follow me. I have a plan. Mostly.'),
-  ('PIXEL', '0111 in binary?', 'The 404 digit is not first.',
+  ('PIXEL', '0111 is 4 + 2 + 1. What number is that?',
+   'The 7 goes first.',
    'It works on my machine.'),
-  ('MISCHIEF', 'Words in Simple Storage Service starting with S?',
-   'The vowel digit goes last.', 'Would I ever lie? (Yes.)'),
-  ('LUNA', 'Middle digit of error 4_4?',
-   'The 404 digit comes right after the S3 digit.',
+  ('MISCHIEF', 'How many words in "Simple Storage Service" start with S?',
+   'The vowel digit (2) goes last.', 'Would I ever lie? (Yes.)'),
+  ('LUNA', 'What is the middle digit in 404?',
+   'The 0 comes right after the 3.',
    'Someone here is acting sus.')
 on conflict (agent) do update
 set puzzle = excluded.puzzle,
