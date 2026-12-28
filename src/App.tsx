@@ -3,9 +3,7 @@ import confetti from 'canvas-confetti'
 import { motion, useReducedMotion } from 'motion/react'
 import {
   ArrowRight,
-  Check,
   Cloud,
-  Copy,
   Crown,
   LockKeyhole,
   RefreshCw,
@@ -27,7 +25,6 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import {
-  createSquad,
   demoMode,
   gameStages,
   getEventStage,
@@ -36,7 +33,6 @@ import {
   getMyPlayer,
   getVault,
   joinGame,
-  joinSquad,
   playerTokenKey,
   resetLocalDemo,
   resetSquadVault,
@@ -55,6 +51,17 @@ import './App.css'
 
 const story =
   'The Golden Cloud vanished ten minutes ago. It is locked in a vault with a 4-digit code. Four agents can crack it, only together. One of them cannot stop lying.'
+
+function friendlyActionError(reason: unknown, fallback: string) {
+  const message = reason instanceof Error ? reason.message : ''
+  if (/full|capacity|maximum players/i.test(message)) {
+    return 'This event has reached its 100-player limit. Please check with the host.'
+  }
+  if (/network|fetch|timeout|offline|connection/i.test(message)) {
+    return 'Connection interrupted. Check your internet and try again.'
+  }
+  return message || fallback
+}
 
 const stageStories: Record<GameStage, { title: string; story: string; task: string }> = {
   lobby: {
@@ -275,7 +282,7 @@ function HomePage() {
       playSoundEffect('join')
       navigate('/lobby')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not join the game.')
+      setError(friendlyActionError(reason, 'Could not join the game. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -347,15 +354,31 @@ function useProfile() {
   useEffect(() => {
     if (!token) return
     let active = true
-    getMyPlayer(token)
-      .then((value) => {
-        if (active) setProfile(value)
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Could not load agent.')
-      })
+    let timeout = 0
+    let failures = 0
+    let loaded = false
+    const load = async () => {
+      try {
+        const value = await getMyPlayer(token)
+        if (active) {
+          setProfile(value)
+          setError('')
+          loaded = true
+        }
+      } catch {
+        failures = Math.min(failures + 1, 5)
+        if (active) setError('Connection interrupted. Retrying your player details automatically…')
+      } finally {
+        if (active && !loaded) {
+          const jitter = 2500 + Math.floor(Math.random() * 1001)
+          timeout = window.setTimeout(load, Math.min(jitter * 2 ** failures, 30_000))
+        }
+      }
+    }
+    void load()
     return () => {
       active = false
+      window.clearTimeout(timeout)
     }
   }, [token])
 
@@ -501,72 +524,6 @@ function agentEndPose(agent: PlayerProfile['agent']) {
   }
 }
 
-function SquadCard({ squad }: { squad: Squad }) {
-  const [copyStatus, setCopyStatus] = useState('')
-  const agentColors = ['bg-[#ffcf4a]', 'bg-[#b9d5ff]', 'bg-[#ffb8d2]', 'bg-[#bdeecb]']
-
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(squad.code)
-      setCopyStatus('Squad code copied.')
-    } catch {
-      setCopyStatus('Copy unavailable here. Share the code shown above.')
-    }
-  }
-
-  return (
-    <Panel className="mt-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-black uppercase tracking-widest">Squad code</p>
-          <p className="mt-1 font-mono text-4xl font-black tracking-[0.2em]">{squad.code}</p>
-          <button type="button" onClick={copyCode} className="mt-1 inline-flex items-center gap-1 text-xs font-black underline">
-            {copyStatus === 'Squad code copied.' ? <Check size={14} /> : <Copy size={14} />}
-            {copyStatus === 'Squad code copied.' ? 'Copied' : 'Copy code'}
-          </button>
-          {copyStatus && <p role="status" className="mt-1 text-xs font-bold">{copyStatus}</p>}
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#201b26] bg-[#bdeecb] px-3 py-1 text-sm font-black">
-          <UsersRound size={15} />
-          {4 - squad.neededAgents.length}/4 agent types · {squad.memberCount} teammates
-        </span>
-      </div>
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {squad.teammates.map((member, index) => (
-          <div
-            key={`${member.playerId}-${member.agent}`}
-            className={`agent-tile rounded-2xl border-2 border-[#201b26] p-3 text-center ${agentColors[index % agentColors.length]}`}
-          >
-            <img
-              src={agentPortrait(member.agent, 'idle')}
-              alt=""
-              className="mx-auto size-16"
-            />
-            <p className="mt-1 text-xs font-black">{member.agent}</p>
-            <p className="truncate text-xs font-bold">{member.displayName}</p>
-            {member.isFake && (
-              <span className="mt-1 inline-block rounded-full bg-white px-2 py-0.5 text-[9px] font-black uppercase">
-                Demo teammate
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 text-sm font-bold text-[#625a67]">
-        Your team needs one Nova, one Pixel, one Mischief, and one Luna. Once all four are here, anyone can join.
-      </p>
-      {squad.neededAgents.length > 0 && (
-        <p className="mt-2 font-black">Still needed: {squad.neededAgents.join(', ')}</p>
-      )}
-      <p className="mt-5 rounded-xl bg-[#e7dcff] p-3 text-sm font-black">
-        {squad.neededAgents.length
-          ? 'Keep sharing this code until all four agent types are here.'
-          : 'All agent types are together. Your phone will enter the vault when the host opens it.'}
-      </p>
-    </Panel>
-  )
-}
-
 const clanPoses = [
   { id: 'hero', label: 'Hero stance', mark: '✊' },
   { id: 'sneak', label: 'Sneak pose', mark: '◉' },
@@ -682,9 +639,7 @@ function ClanPage() {
 function SquadPage() {
   const { profile, error: profileError } = useProfile()
   const [squad, setSquad] = useState<Squad | null>(null)
-  const [code, setCode] = useState('')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const token = readPlayerToken()
 
   useEffect(() => {
@@ -696,17 +651,15 @@ function SquadPage() {
     const refresh = async () => {
       try {
         const current = await getMySquad(token)
-        if (active && current) {
+        if (active) {
           setSquad(current)
           setError('')
           failures = 0
-        } else {
-          failures = 0
         }
-      } catch (reason) {
+      } catch {
         failures = Math.min(failures + 1, 5)
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'Could not refresh squad.')
+          setError('Connection interrupted. Retrying your squad assignment automatically…')
         }
       } finally {
         if (active) {
@@ -726,18 +679,6 @@ function SquadPage() {
     }
   }, [token])
 
-  async function runSquadAction(action: () => Promise<Squad>) {
-    setError('')
-    setBusy(true)
-    try {
-      setSquad(await action())
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Squad action failed.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   if (!profile) {
     return <Panel className="mx-auto mt-10 max-w-xl text-center">{profileError || 'Loading agent…'}</Panel>
   }
@@ -745,41 +686,38 @@ function SquadPage() {
     <div className="mx-auto max-w-3xl py-8">
       <StageTitleCard stage="squad_hunt" />
       <Panel className="mt-5">
-        <p className="text-lg font-black">You’re {profile.agent}.</p>
-        <p className="mt-1 text-sm font-bold text-[#625a67]">
-          Create a squad and share its code, or enter a teammate’s code. Your team needs one of each agent.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button
-            disabled={busy || !token}
-            onClick={() => runSquadAction(() => createSquad(token!))}
-          >
-            {busy ? 'Gathering agents…' : 'Create my squad'}
-          </Button>
-        </div>
-        <form
-          className="mt-6 flex flex-col gap-3 border-t-2 border-dashed border-[#d4cbd7] pt-5 sm:flex-row"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (token) runSquadAction(() => joinSquad(token, code))
-          }}
-        >
-          <label className="sr-only" htmlFor="squad-code">Four-character squad code</label>
-          <input
-            id="squad-code"
-            value={code}
-            onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-            placeholder="4-character code"
-            maxLength={4}
-            className="min-h-12 flex-1 rounded-xl border-[3px] border-[#201b26] bg-[#fffaf0] px-4 font-mono text-lg font-black uppercase tracking-widest outline-none focus:ring-4 focus:ring-[#ffcf4a]/60"
-          />
-          <Button type="submit" tone="pink" disabled={busy || code.length !== 4}>
-            Join squad
-          </Button>
-        </form>
+        <p className="text-center text-lg font-black">You’re {profile.agent}.</p>
+        {!squad ? (
+          <div className="py-8 text-center" role="status" aria-live="polite">
+            <UsersRound className="mx-auto" size={40} />
+            <p className="mt-3 text-2xl font-black">Waiting for your squad...</p>
+            <p className="mt-2 text-sm font-bold">
+              The host is grouping agents. Keep this page open; it checks again automatically.
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="mt-2 text-center text-sm font-bold">Your squad is together.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {squad.teammates.map((member) => (
+                <div
+                  key={member.playerId}
+                  className="agent-tile rounded-2xl border-[3px] border-[#201b26] bg-[#e7dcff] p-3 text-center shadow-[3px_3px_0_#201b26]"
+                >
+                  <img
+                    src={agentPortrait(member.agent, 'idle')}
+                    alt={`${member.agent} agent`}
+                    className="mx-auto size-24 object-contain sm:size-32"
+                  />
+                  <p className="mt-2 text-base font-black sm:text-lg">{member.displayName}</p>
+                  <p className="text-sm font-black uppercase tracking-wide">{member.agent}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         <ErrorNote>{error}</ErrorNote>
       </Panel>
-      {squad && <SquadCard squad={squad} />}
     </div>
   )
 }
@@ -811,10 +749,10 @@ function VaultPage() {
           setError('')
           failures = 0
         }
-      } catch (reason) {
+      } catch {
         failures = Math.min(failures + 1, 5)
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'Could not refresh vault.')
+          setError('Connection interrupted. Retrying vault status automatically…')
         }
       } finally {
         if (active) {
@@ -860,7 +798,7 @@ function VaultPage() {
       setCode('')
       if (result.outcome === 'wrong') playSoundEffect('wrong')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not submit code.')
+      setError(friendlyActionError(reason, 'Could not submit your guess. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -919,8 +857,8 @@ function VaultPage() {
             </p>
             <p className="mt-1 text-sm font-bold">
               {portraitState === 'question' && 'Share clues and work it out together.'}
-              {portraitState === 'error' && 'That guess missed. Compare the clues again.'}
-              {portraitState === 'shocked' && `Vault frozen · try again in ${secondsLeft}s.`}
+              {portraitState === 'error' && 'That guess missed. Compare the clues and try again.'}
+              {portraitState === 'shocked' && `Wrong code. Vault frozen; try again in ${secondsLeft} seconds.`}
               {portraitState === 'completed' && 'The squad cracked the vault!'}
             </p>
           </div>
@@ -1031,16 +969,21 @@ function VaultPage() {
               <p className="text-2xl font-black">Vault cracked! 🎉</p>
               <p className="mt-1 font-bold">Your squad earned {vault.points} points.</p>
             </motion.div>
-          ) : vault.neededAgents.length > 0 ? null : secondsLeft > 0 ? (
+          ) : vault.neededAgents.length > 0 ? null : vault.triesLeft === 0 ? (
+            <div className="mt-5 rounded-2xl border-[3px] border-[#201b26] bg-[#ffb8d2] p-4 text-center" role="status" aria-live="polite">
+              <p className="text-xl font-black">No tries left.</p>
+              <p className="mt-1 text-sm font-bold">
+                Ask the host to reset the vault.
+                {secondsLeft > 0 && ` The freeze ends in ${secondsLeft} seconds.`}
+              </p>
+            </div>
+          ) : secondsLeft > 0 ? (
             <div className="mt-5 rounded-2xl border-[3px] border-[#201b26] bg-[#ffb8d2] p-4 text-center">
               <p className="inline-flex items-center justify-center gap-2 text-sm font-black uppercase tracking-widest">
                 <Timer size={16} /> Frozen
               </p>
+              <p className="text-sm font-bold">Wrong code. Your squad can try again when the freeze ends.</p>
               <p className="text-5xl font-black tabular-nums">{secondsLeft}s</p>
-            </div>
-          ) : vault.triesLeft === 0 ? (
-            <div className="mt-5 rounded-2xl border-[3px] border-[#201b26] bg-[#ffb8d2] p-4 text-center font-black">
-              No tries left. Wait for the host to reset the vault.
             </div>
           ) : (
             <form className="mt-5 space-y-3" onSubmit={tryCode}>
@@ -1070,7 +1013,7 @@ function VaultPage() {
               animate={reduceMotion ? undefined : { opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
               transition={{ duration: 0.35 }}
             >
-              Not quite. Compare clues!
+              Wrong code. {vault.triesLeft} {vault.triesLeft === 1 ? 'try' : 'tries'} left; the vault is frozen for 30 seconds.
             </motion.p>
           )}
           <ErrorNote>{error}</ErrorNote>

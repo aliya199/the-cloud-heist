@@ -10,18 +10,19 @@
 When `.env.local` is missing the Supabase URL or publishable key, development
 uses the local demo adapter and displays a **Demo mode** badge. Demo players,
 squads, stage, and scores are saved in this browser's localStorage. Fake squad
-teammates are supplied so one person can click through the flow. Demo host PIN
-for local testing is `2468`; demo vault code for testing is `7230`. Neither value
-is included in the production bundle.
+teammates are supplied so one person can click through the flow. The mock has
+testing-only host credentials and a testing-only vault answer; use Supabase mode
+for live play.
 
 To explicitly run the mock while Supabase credentials are present, set
 `VITE_CLOUD_HEIST_DEMO=true` in the shell before starting Vite. This override is
 development-only and has no effect on production builds.
 
-The local game flow is story and name entry, mystery box, agent reveal, squad
-creation/joining, vault attempts and freeze countdown, followed by host stage
+The local game flow is story and name entry, mystery box, agent reveal, host-
+assigned squads, vault attempts and freeze countdown, followed by host stage
 controls, QR code, timer, and leaderboard. The host can move player screens
-through stages; player clients check the stage about every three seconds.
+through stages; player clients check the stage about every three seconds and
+retry automatically after a connection problem.
 After a player joins, the host's Lobby and Story stages have dedicated waiting
 and briefing screens. Players are kept in squad hunt during the Vault stage
 until all four core agents are present.
@@ -51,9 +52,9 @@ address) rather than `localhost`, which only resolves on the host computer.
 Players can toggle procedural retro sound effects from the speaker button;
 Motion animations and solve confetti are bundled in the app.
 
-To clear the local demo state, open **Host**, unlock it with the demo PIN, and
-select **Reset local demo data**. This clears demo players, squads, stages,
-scores, and the saved player token from this browser.
+To clear the local demo state, open **Host**, unlock it with the demo
+credentials, and select **Reset local demo data**. This clears demo players,
+squads, stages, scores, and the saved player token from this browser.
 
 ## Supabase live play setup
 
@@ -96,12 +97,11 @@ The new RPCs:
 - Enforce vault attempts, freezes, scoring order, and host-only stage/attempt
   reset actions in the database.
 
-After running the SQL update, restart the dev server and test with separate
-browser profiles/devices: open `/`, join four players with different agents,
-create a squad on one device, and enter its code on the other three. Refresh a
-player on `/squad` to verify its code and roster are restored. Then use `/host`
-to advance stages, and test the vault and host leaderboard. The host can reset
-attempts for an unsolved squad; solved squads cannot be reset.
+After setup, test with separate browser profiles/devices: join players, use
+**Host → Squad hunt** to assign squads, and confirm each phone displays its
+teammates. Refresh a player to verify the same identity and current stage are
+restored. Then use `/host` to advance stages and test the vault and leaderboard.
+The host can reset attempts for an unsolved squad; solved squads cannot be reset.
 
 The Supabase CLI is not authenticated in this workspace, so the SQL update
 needs to be run from the Supabase SQL Editor.
