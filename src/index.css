@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  color: #e7e9dc;
+  background: #304047;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-kerning: normal;
+  --pixel-mist: #839896;
+  --pixel-seaglass: #67817f;
+  --pixel-slate: #435761;
+  --pixel-deep-slate: #304047;
+  --pixel-moss: #5f7c5a;
+  --pixel-forest: #3e6650;
+  --pixel-pine: #2d4d40;
+  --pixel-ink: #171a2b;
+  --pixel-paper: #e7e9dc;
+  --pixel-orchid: #7653a6;
+  --pixel-lilac: #b7a0d4;
+  --pixel-cream: #f2efdf;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--pixel-deep-slate);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--pixel-deep-slate);
+  background-image:
+    linear-gradient(90deg, rgb(131 152 150 / 5%) 1px, transparent 1px),
+    linear-gradient(rgb(131 152 150 / 5%) 1px, transparent 1px),
+    radial-gradient(ellipse at 88% 8%, rgb(118 83 166 / 25%), transparent 32rem),
+    radial-gradient(ellipse at 8% 94%, rgb(62 102 80 / 26%), transparent 36rem),
+    radial-gradient(ellipse at 50% -20%, rgb(131 152 150 / 24%), transparent 48rem);
+  background-size: 16px 16px, 16px 16px, auto, auto, auto;
+  background-attachment: fixed;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--pixel-mist);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--pixel-paper);
+  background: var(--pixel-forest);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
