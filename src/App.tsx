@@ -48,6 +48,7 @@ import {
 } from './lib/game'
 import { playSoundEffect, setSoundEffectsEnabled } from './lib/sound-effects'
 import './App.css'
+import './doodle.css'
 
 const story =
   'The Golden Cloud vanished ten minutes ago. It is locked in a vault with a 4-digit code. Four agents can crack it, only together. One of them cannot stop lying.'
